@@ -1,0 +1,67 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "memora-api-dev",
+  "account_id": "d157a73226c9d78e92e06c125fe9d778",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+  },
+  "dev": {
+    "port": 8787,
+    "generate_types": true,
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "memora-dev",
+      "database_id": "471809b9-5835-4759-aab4-554a8a4f537d",
+      "migrations_dir": "../../packages/database/migrations",
+    },
+  ],
+  "r2_buckets": [
+    {
+      "binding": "PHOTOS",
+      "bucket_name": "memora-photos-dev",
+    },
+  ],
+  "vars": {
+    "BETTER_AUTH_URL": "http://localhost:8787",
+    "WEB_ORIGIN": "http://localhost:3000",
+  },
+  "env": {
+    "staging": {
+      "name": "memora-api-staging",
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "memora-staging",
+          "database_id": "00000000-0000-0000-0000-000000000002",
+          "migrations_dir": "../../packages/database/migrations",
+        },
+      ],
+      "vars": {
+        "BETTER_AUTH_URL": "https://staging-api.example.invalid",
+        "WEB_ORIGIN": "https://staging.example.invalid",
+      },
+    },
+    "production": {
+      "name": "memora-api-production",
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "memora-production",
+          "database_id": "00000000-0000-0000-0000-000000000003",
+          "migrations_dir": "../../packages/database/migrations",
+        },
+      ],
+      "vars": {
+        "BETTER_AUTH_URL": "https://api.example.invalid",
+        "WEB_ORIGIN": "https://example.invalid",
+      },
+    },
+  },
+}

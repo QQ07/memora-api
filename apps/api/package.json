@@ -1,0 +1,32 @@
+{
+  "name": "@memora/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --config wrangler.jsonc",
+    "build": "wrangler deploy --dry-run --config wrangler.jsonc",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint src tests",
+    "test": "vitest run --config vitest.config.ts",
+    "db:migrate:local": "wrangler d1 migrations apply memora-dev --local --config wrangler.jsonc",
+    "db:migrate:staging": "wrangler d1 migrations apply memora-staging --env staging --config wrangler.jsonc",
+    "db:migrate:production": "wrangler d1 migrations apply memora-production --env production --config wrangler.jsonc",
+    "deploy:staging": "wrangler deploy --env staging --config wrangler.jsonc",
+    "deploy:production": "wrangler deploy --env production --config wrangler.jsonc"
+  },
+  "dependencies": {
+    "@better-auth/drizzle-adapter": "^1.7.25",
+    "@memora/database": "*",
+    "better-auth": "^1.7.25",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^4.13.18",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-pool-workers": "^0.23.0",
+    "@cloudflare/workers-types": "^5.20261115.1",
+    "vitest": "^4.1.0",
+    "wrangler": "^4.162.0"
+  }
+}
