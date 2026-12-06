@@ -29,7 +29,9 @@
     },
   ],
   "vars": {
+    "BETTER_AUTH_SECRET": "",
     "BETTER_AUTH_URL": "http://localhost:8787",
+    "BETTER_AUTH_OWNER_EMAIL": "rohanv.rvaidya@gmail.com",
     "WEB_ORIGIN": "http://localhost:3000",
   },
   "env": {
@@ -45,6 +47,7 @@
       ],
       "vars": {
         "BETTER_AUTH_URL": "https://staging-api.example.invalid",
+        "BETTER_AUTH_OWNER_EMAIL": "rohanv.rvaidya@gmail.com",
         "WEB_ORIGIN": "https://staging.example.invalid",
       },
     },
@@ -60,6 +63,7 @@
       ],
       "vars": {
         "BETTER_AUTH_URL": "https://api.example.invalid",
+        "BETTER_AUTH_OWNER_EMAIL": "rohanv.rvaidya@gmail.com",
         "WEB_ORIGIN": "https://example.invalid",
       },
     },

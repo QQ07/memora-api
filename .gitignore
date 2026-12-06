@@ -2,6 +2,7 @@ node_modules/
 .wrangler/
 .dev.vars*
 .env*
+!.dev.vars.example
 coverage/
 *.sqlite
 *.tsbuildinfo

@@ -1,8 +1,8 @@
 # Memora API
 
-The API is a Hono application running on Cloudflare Workers. It is not ready
-for private or production use: it currently exposes only health/status routes,
-has no authentication, and does not yet have photo or journal APIs.
+The API is a Hono application running on Cloudflare Workers with Better Auth
+password authentication backed by the existing D1/Drizzle schema. Photo,
+journal, and album APIs are not implemented yet.
 
 ## Local development
 
@@ -10,13 +10,38 @@ From this directory:
 
 ```bash
 npm install
-npm run dev
 ```
 
 The local Wrangler configuration expects the Worker at
 `http://localhost:8787` and the UI at `http://localhost:3000`. To use different
 local ports, update the local `BETTER_AUTH_URL` and `WEB_ORIGIN` values in
 `apps/api/wrangler.jsonc`.
+
+For local authentication:
+
+1. Copy `apps/api/.dev.vars.example` to `apps/api/.dev.vars`.
+2. Generate a secret locally with
+   `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`
+   and put it in `BETTER_AUTH_SECRET` in `.dev.vars`. Never commit `.dev.vars`.
+3. Apply the existing local migrations with `npm run db:migrate:local`.
+4. Provision the one allowed owner in local D1. The password is entered twice
+   without terminal echo and is stored only as a Better Auth password hash:
+
+   ```bash
+   npm run auth:provision-owner -w @memora/api -- rohanv.rvaidya@gmail.com
+   ```
+
+5. Start the API with `npm run dev`. In `memora-ui`, copy `.env.example` to
+   `.env.local`, then start the UI with `npm run dev`.
+
+Public sign-up is disabled. The provisioning command is fixed to Wrangler's
+local `memora-dev` database and cannot provision staging or production. The
+owner email is configured in `apps/api/wrangler.jsonc`; pass that same email
+to the provisioning command.
+
+`GET /api/v1/health` and `GET /api/v1/status` remain public diagnostics.
+`GET /api/v1/me` requires a valid Better Auth session for the configured owner.
+Better Auth endpoints are mounted under `/api/auth`.
 
 Useful checks:
 
@@ -52,11 +77,10 @@ placeholder values:
   authentication.
 - The `PHOTOS` bucket binding is available in the development Worker, but the
   API does not yet read or write photo objects.
-- `BETTER_AUTH_SECRET` is not configured and authentication is not implemented.
-  Add secrets through Wrangler/provider secret management when a later
-  milestone requires them; never commit them.
-- Wrangler's configured migrations directory does not exist yet. Do not run
-  migration commands until migrations have been created and reviewed.
+- `BETTER_AUTH_SECRET` is not committed. Configure it locally in `.dev.vars`
+  and in the provider secret manager for deployed environments.
+- The staging and production origins and D1 IDs are still placeholders. Do not
+  deploy or apply remote migrations until real resources and origins are chosen.
 
 The development Worker is deployed at
 <https://memora-api-dev.rohanv-rvaidya.workers.dev> for health/status testing:
@@ -64,9 +88,10 @@ The development Worker is deployed at
 - <https://memora-api-dev.rohanv-rvaidya.workers.dev/api/v1/health>
 - <https://memora-api-dev.rohanv-rvaidya.workers.dev/api/v1/status>
 
-These endpoints are public and return status only. The D1 database is empty,
-and the R2 binding is configured but not used by the current API. Staging and
-production deploy scripts are provided, but do not run
+These deployed health/status endpoints remain public and return status only.
+Do not use the development deployment for sign-in until its secret and allowed
+origin are configured. The R2 binding is configured but not used by the API.
+Staging and production deploy scripts are provided, but do not run
 `npm run deploy:staging` or `npm run deploy:production` until real Cloudflare
 resources, origins, and private-access controls are configured. These scripts
 deploy a Worker; they do not provision accounts, databases, buckets, domains,
@@ -78,8 +103,8 @@ Import [`postman/Memora-API.postman_collection.json`](postman/Memora-API.postman
 in Postman and run the **Health** and **Status** requests. The collection's
 `baseUrl` variable defaults to the deployed development Worker URL above; set
 it to `http://localhost:8787` to test the local Worker instead. Both requests
-include basic response assertions. No authenticated or photo/journal routes
-are available yet.
+include basic response assertions. The private `/api/v1/me` route requires a
+valid local owner session. No photo/journal routes are available yet.
 
 See the root [Memora delivery plan](../MEMORA_NEXT_STEPS.md), especially
 milestone 1, for the overall hosting decisions and deployment checklist.

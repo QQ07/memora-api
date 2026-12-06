@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint src tests",
     "test": "vitest run --config vitest.config.ts",
+    "auth:provision-owner": "node scripts/provision-owner.mjs",
     "db:migrate:local": "wrangler d1 migrations apply memora-dev --local --config wrangler.jsonc",
     "db:migrate:staging": "wrangler d1 migrations apply memora-staging --env staging --config wrangler.jsonc",
     "db:migrate:production": "wrangler d1 migrations apply memora-production --env production --config wrangler.jsonc",
