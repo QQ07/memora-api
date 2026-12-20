@@ -33,6 +33,8 @@
     "BETTER_AUTH_URL": "http://localhost:8787",
     "BETTER_AUTH_OWNER_EMAIL": "rohanv.rvaidya@gmail.com",
     "WEB_ORIGIN": "http://localhost:3000",
+    "PHOTO_MAX_BYTES": "52428800",
+    "PHOTO_EXIF_POLICY": "preserve",
   },
   "env": {
     "staging": {
@@ -53,18 +55,33 @@
     },
     "production": {
       "name": "memora-api-production",
+      "routes": [
+        {
+          "pattern": "memora-api.vrohan.in",
+          "custom_domain": true,
+        },
+      ],
       "d1_databases": [
         {
           "binding": "DB",
-          "database_name": "memora-production",
-          "database_id": "00000000-0000-0000-0000-000000000003",
+          "database_name": "memora-dev",
+          "database_id": "471809b9-5835-4759-aab4-554a8a4f537d",
           "migrations_dir": "../../packages/database/migrations",
         },
       ],
+      "r2_buckets": [
+        {
+          "binding": "PHOTOS",
+          "bucket_name": "memora-photos-dev",
+        },
+      ],
       "vars": {
-        "BETTER_AUTH_URL": "https://api.example.invalid",
+        "BETTER_AUTH_URL": "https://memora-api.vrohan.in",
         "BETTER_AUTH_OWNER_EMAIL": "rohanv.rvaidya@gmail.com",
-        "WEB_ORIGIN": "https://example.invalid",
+        "WEB_ORIGIN": "https://memora.vrohan.in",
+        "BETTER_AUTH_COOKIE_DOMAIN": "vrohan.in",
+        "PHOTO_MAX_BYTES": "52428800",
+        "PHOTO_EXIF_POLICY": "preserve",
       },
     },
   },

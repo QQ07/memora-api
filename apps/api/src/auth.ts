@@ -15,6 +15,7 @@ export type AuthBindings = {
   BETTER_AUTH_SECRET?: string;
   BETTER_AUTH_OWNER_EMAIL: string;
   WEB_ORIGIN: string;
+  BETTER_AUTH_COOKIE_DOMAIN?: string;
 };
 
 export function normalizeEmail(email: string): string {
@@ -36,6 +37,18 @@ export function createAuth(env: AuthBindings) {
   const webOrigin = new URL(env.WEB_ORIGIN);
   if (webOrigin.origin !== env.WEB_ORIGIN) {
     throw new Error("WEB_ORIGIN must contain only an origin, without a path.");
+  }
+  const cookieDomain = env.BETTER_AUTH_COOKIE_DOMAIN?.trim().toLowerCase();
+  const isWithinCookieDomain = (hostname: string) =>
+    hostname === cookieDomain || hostname.endsWith(`.${cookieDomain}`);
+  if (
+    cookieDomain &&
+    (!isWithinCookieDomain(authUrl.hostname) ||
+      !isWithinCookieDomain(webOrigin.hostname))
+  ) {
+    throw new Error(
+      "BETTER_AUTH_COOKIE_DOMAIN must be the shared parent domain of the API and web origins.",
+    );
   }
 
   return betterAuth({
@@ -67,6 +80,14 @@ export function createAuth(env: AuthBindings) {
       },
     },
     advanced: {
+      ...(cookieDomain
+        ? {
+            crossSubDomainCookies: {
+              enabled: true,
+              domain: cookieDomain,
+            },
+          }
+        : {}),
       ipAddress: {
         ipAddressHeaders: ["cf-connecting-ip"],
       },

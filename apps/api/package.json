@@ -12,7 +12,7 @@
     "auth:provision-owner": "node scripts/provision-owner.mjs",
     "db:migrate:local": "wrangler d1 migrations apply memora-dev --local --config wrangler.jsonc",
     "db:migrate:staging": "wrangler d1 migrations apply memora-staging --env staging --config wrangler.jsonc",
-    "db:migrate:production": "wrangler d1 migrations apply memora-production --env production --config wrangler.jsonc",
+    "db:migrate:production": "wrangler d1 migrations apply memora-dev --remote --env production --config wrangler.jsonc",
     "deploy:staging": "wrangler deploy --env staging --config wrangler.jsonc",
     "deploy:production": "wrangler deploy --env production --config wrangler.jsonc"
   },

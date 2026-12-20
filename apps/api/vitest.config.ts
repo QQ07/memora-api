@@ -11,6 +11,8 @@ export default defineConfig({
         compatibilityDate: "2026-08-22",
         bindings: {
           BETTER_AUTH_SECRET: "test-only-secret-that-is-at-least-32-characters",
+          PHOTO_MAX_BYTES: "1024",
+          PHOTO_EXIF_POLICY: "preserve",
           TEST_MIGRATIONS: await readD1Migrations(
             "../../packages/database/migrations",
           ),

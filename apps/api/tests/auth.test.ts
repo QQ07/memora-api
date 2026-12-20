@@ -3,6 +3,7 @@ import { accounts, users } from "@memora/database/schema";
 import { drizzle } from "drizzle-orm/d1";
 import { env, SELF } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
+import { createAuth } from "../src/auth";
 
 type TestBindings = {
   DB: D1Database;
@@ -123,6 +124,33 @@ describe("private owner authentication", () => {
         name: "Memora owner",
       },
     });
+
+  });
+
+  it("shares the session cookie with the configured parent domain", async () => {
+    const auth = createAuth({
+      ...testBindings,
+      BETTER_AUTH_SECRET: "test-only-secret-that-is-at-least-32-characters",
+      BETTER_AUTH_URL: "https://api.vrohan.in",
+      WEB_ORIGIN: "https://memora.vrohan.in",
+      BETTER_AUTH_COOKIE_DOMAIN: "vrohan.in",
+    });
+    const response = await auth.handler(
+      new Request("https://api.vrohan.in/api/auth/sign-in/email", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "https://memora.vrohan.in",
+        },
+        body: JSON.stringify({
+          email: testBindings.BETTER_AUTH_OWNER_EMAIL,
+          password,
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("set-cookie")).toMatch(/Domain=vrohan\.in/i);
   });
 
   it("invalidates the session on sign-out", async () => {

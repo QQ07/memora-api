@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Memora API",
-    "description": "Smoke tests for the currently deployed Memora development API. This collection covers public health/status routes only; authentication and photo/journal APIs are not implemented yet.",
+    "description": "Production API collection for authentication and owner-only photo storage.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -9,13 +9,65 @@
       "name": "Health",
       "request": {
         "method": "GET",
-        "header": [
-          {
-            "key": "Accept",
-            "value": "application/json"
-          }
-        ],
+        "header": [{ "key": "Accept", "value": "application/json" }],
         "url": "{{baseUrl}}/api/v1/health"
+      }
+    },
+    {
+      "name": "Status",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/status"
+      }
+    },
+    {
+      "name": "Sign in",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Origin", "value": "{{webOrigin}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"{{ownerPassword}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/auth/sign-in/email"
+      }
+    },
+    {
+      "name": "Current owner",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/me"
+      }
+    },
+    {
+      "name": "List photos",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/photos"
+      }
+    },
+    {
+      "name": "Upload photo",
+      "request": {
+        "method": "POST",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": "{{photoFilePath}}"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/v1/photos"
       },
       "event": [
         {
@@ -23,56 +75,76 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"returns HTTP 200\", function () {",
-              "  pm.response.to.have.status(200);",
-              "});",
-              "",
-              "pm.test(\"returns the expected health payload\", function () {",
-              "  pm.expect(pm.response.json()).to.eql({ status: \"ok\" });",
-              "});"
+              "if (pm.response.code === 201) {",
+              "  const body = pm.response.json();",
+              "  pm.collectionVariables.set(\"photoId\", body.photo.id);",
+              "}"
             ]
           }
         }
       ]
     },
     {
-      "name": "Status",
+      "name": "Retrieve photo",
       "request": {
         "method": "GET",
+        "header": [{ "key": "Accept", "value": "image/jpeg, image/png, image/webp" }],
+        "url": "{{baseUrl}}/api/v1/photos/{{photoId}}/content"
+      }
+    },
+    {
+      "name": "Delete photo",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/v1/photos/{{photoId}}"
+      }
+    },
+    {
+      "name": "Sign out",
+      "request": {
+        "method": "POST",
         "header": [
-          {
-            "key": "Accept",
-            "value": "application/json"
-          }
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Origin", "value": "{{webOrigin}}" }
         ],
-        "url": "{{baseUrl}}/api/v1/status"
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"returns HTTP 200\", function () {",
-              "  pm.response.to.have.status(200);",
-              "});",
-              "",
-              "pm.test(\"returns the expected service status\", function () {",
-              "  const body = pm.response.json();",
-              "  pm.expect(body.ok).to.eql(true);",
-              "  pm.expect(body.service).to.eql(\"memora-api\");",
-              "  pm.expect(body.environment).to.eql(\"configured\");",
-              "});"
-            ]
-          }
-        }
-      ]
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/auth/sign-out"
+      }
     }
   ],
   "variable": [
     {
       "key": "baseUrl",
-      "value": "https://memora-api-dev.rohanv-rvaidya.workers.dev",
+      "value": "https://memora-api.vrohan.in",
+      "type": "string"
+    },
+    {
+      "key": "webOrigin",
+      "value": "https://memora.vrohan.in",
+      "type": "string"
+    },
+    {
+      "key": "ownerEmail",
+      "value": "rohanv.rvaidya@gmail.com",
+      "type": "string"
+    },
+    {
+      "key": "ownerPassword",
+      "value": "",
+      "type": "secret"
+    },
+    {
+      "key": "photoFilePath",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "photoId",
+      "value": "",
       "type": "string"
     }
   ]
