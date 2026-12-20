@@ -148,7 +148,15 @@ describe("private photo storage", () => {
       { headers: { cookie } },
     );
     expect(list.status).toBe(200);
-    expect(await list.json()).toHaveProperty("photos");
+    const listed = (await list.json()) as {
+      photos: Array<{ id: string; src: string }>;
+    };
+    expect(listed.photos).toContainEqual(
+      expect.objectContaining({
+      id: uploaded.photo.id,
+      src: uploaded.photo.src,
+      }),
+    );
 
     const deletion = await SELF.fetch(
       new Request(
