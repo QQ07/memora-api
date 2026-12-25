@@ -1,8 +1,8 @@
 # Memora API
 
 The API is a Hono application running on Cloudflare Workers with Better Auth
-password authentication backed by the existing D1/Drizzle schema. Photo,
-journal, and album APIs are not implemented yet.
+password authentication backed by the existing D1/Drizzle schema. Owner-only
+photo storage and journal-entry APIs are implemented.
 
 ## Local development
 
@@ -42,6 +42,9 @@ to the provisioning command.
 `GET /api/v1/health` and `GET /api/v1/status` remain public diagnostics.
 `GET /api/v1/me` requires a valid Better Auth session for the configured owner.
 Better Auth endpoints are mounted under `/api/auth`.
+`GET /api/v1/journal-entries` lists the owner's saved entries, and
+`POST /api/v1/journal-entries` persists an entry with a required `title` and
+`body` plus an optional owner-owned `photoId`.
 
 Useful checks:
 
@@ -97,14 +100,34 @@ resources, origins, and private-access controls are configured. These scripts
 deploy a Worker; they do not provision accounts, databases, buckets, domains,
 or secrets.
 
+## Deploy from Windows
+
+From PowerShell in this directory, run:
+
+```powershell
+.\deploy-api.ps1 -Environment production
+```
+
+Use `staging` instead of `production` to select staging. The script runs API
+tests, type checks, lint, and a Wrangler dry run for the selected environment.
+It checks for D1 and R2 bindings and placeholder values, then requires you to
+type `DEPLOY` before deploying. `-Yes` skips only that confirmation prompt.
+The script does not apply database migrations or provision Cloudflare
+resources.
+
+The current configuration is intentionally not deploy-ready: staging still
+has placeholder origins and no R2 binding, while production currently points
+at the development D1 database and R2 bucket. The script will stop rather than
+deploy with those settings. Configure dedicated environment resources first.
+
 ## Postman
 
 Import [`postman/Memora-API.postman_collection.json`](postman/Memora-API.postman_collection.json)
 in Postman and run the **Health** and **Status** requests. The collection's
 `baseUrl` variable defaults to the deployed development Worker URL above; set
 it to `http://localhost:8787` to test the local Worker instead. Both requests
-include basic response assertions. The private `/api/v1/me` route requires a
-valid local owner session. No photo/journal routes are available yet.
+include basic response assertions. The private `/api/v1/me`, journal, and photo
+routes require a valid owner session.
 
 See the root [Memora delivery plan](../MEMORA_NEXT_STEPS.md), especially
 milestone 1, for the overall hosting decisions and deployment checklist.
