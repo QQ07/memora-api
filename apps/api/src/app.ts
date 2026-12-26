@@ -3,7 +3,7 @@ import { cors } from "hono/cors";
 import type { MiddlewareHandler } from "hono";
 import { and, desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { photos } from "@memora/database/schema";
+import { journalEntries, photos } from "@memora/database/schema";
 import { createAuth, normalizeEmail } from "./auth";
 
 export type AppBindings = {
@@ -78,6 +78,103 @@ const requireOwner: MiddlewareHandler<AppEnv> = async (c, next) => {
 };
 
 api.get("/me", requireOwner, (c) => c.json({ user: c.get("owner") }));
+
+api.get("/journal-entries", requireOwner, async (c) => {
+  const owner = c.get("owner");
+  const db = drizzle(c.env.DB);
+  const rows = await db
+    .select()
+    .from(journalEntries)
+    .where(eq(journalEntries.ownerId, owner.id))
+    .orderBy(desc(journalEntries.createdAt));
+
+  return c.json({
+    entries: rows.map((entry) => ({
+      id: entry.id,
+      title: entry.title,
+      body: entry.body,
+      photoId: entry.photoId,
+      createdAt: entry.createdAt,
+    })),
+  });
+});
+
+api.post("/journal-entries", requireOwner, async (c) => {
+  let payload: unknown;
+  try {
+    payload = await c.req.json();
+  } catch {
+    return c.json({ error: "Invalid JSON request body." }, 400);
+  }
+
+  if (
+    typeof payload !== "object" ||
+    payload === null ||
+    Array.isArray(payload)
+  ) {
+    return c.json({ error: "A journal entry object is required." }, 400);
+  }
+
+  const input = payload as Record<string, unknown>;
+  const title = typeof input.title === "string" ? input.title.trim() : "";
+  const body = typeof input.body === "string" ? input.body.trim() : "";
+  const photoId =
+    typeof input.photoId === "string" && input.photoId.trim()
+      ? input.photoId.trim()
+      : null;
+
+  if (!title || !body) {
+    return c.json({ error: "Title and body are required." }, 400);
+  }
+  if (
+    input.photoId !== undefined &&
+    input.photoId !== null &&
+    typeof input.photoId !== "string"
+  ) {
+    return c.json({ error: "Photo ID must be a string or null." }, 400);
+  }
+
+  const owner = c.get("owner");
+  const db = drizzle(c.env.DB);
+  if (photoId) {
+    const [photo] = await db
+      .select({ id: photos.id })
+      .from(photos)
+      .where(and(eq(photos.ownerId, owner.id), eq(photos.id, photoId)))
+      .limit(1);
+    if (!photo) return c.json({ error: "Photo not found." }, 400);
+  }
+
+  const id = crypto.randomUUID();
+  const now = new Date();
+  try {
+    await db.insert(journalEntries).values({
+      id,
+      ownerId: owner.id,
+      photoOwnerId: photoId ? owner.id : null,
+      photoId,
+      title,
+      body,
+      createdAt: now,
+      updatedAt: now,
+    });
+  } catch {
+    return c.json({ error: "Could not persist journal entry." }, 500);
+  }
+
+  return c.json(
+    {
+      entry: {
+        id,
+        title,
+        body,
+        photoId,
+        createdAt: now,
+      },
+    },
+    201,
+  );
+});
 
 const DEFAULT_PHOTO_MAX_BYTES = 50 * 1024 * 1024;
 

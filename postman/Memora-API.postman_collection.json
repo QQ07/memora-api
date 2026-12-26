@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Memora API",
-    "description": "Production API collection for authentication and owner-only photo storage.",
+    "description": "API collection for authentication and owner-only photo and journal storage.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -44,6 +44,44 @@
         "header": [{ "key": "Accept", "value": "application/json" }],
         "url": "{{baseUrl}}/api/v1/me"
       }
+    },
+    {
+      "name": "List journal entries",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/journal-entries"
+      }
+    },
+    {
+      "name": "Create journal entry",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"A saved memory\",\n  \"body\": \"Write the details you want to remember.\",\n  \"photoId\": null\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/v1/journal-entries"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 201) {",
+              "  const body = pm.response.json();",
+              "  pm.collectionVariables.set(\"journalEntryId\", body.entry.id);",
+              "}"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "List photos",
@@ -144,6 +182,11 @@
     },
     {
       "key": "photoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "journalEntryId",
       "value": "",
       "type": "string"
     }

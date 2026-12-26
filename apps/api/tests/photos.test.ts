@@ -1,5 +1,10 @@
 import { hashPassword } from "better-auth/crypto";
-import { accounts, photos, users } from "@memora/database/schema";
+import {
+  accounts,
+  journalEntries,
+  photos,
+  users,
+} from "@memora/database/schema";
 import { drizzle } from "drizzle-orm/d1";
 import { env, SELF } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -80,6 +85,71 @@ describe("private photo storage", () => {
   beforeEach(async () => {
     await clearData();
     await seedOwner();
+  });
+
+  it("persists and lists journal entries for the authenticated owner", async () => {
+    const cookie = await signInOwner();
+    const url = `${testBindings.BETTER_AUTH_URL}/api/v1/journal-entries`;
+    const create = await SELF.fetch(
+      new Request(url, {
+        method: "POST",
+        headers: { cookie, "content-type": "application/json" },
+        body: JSON.stringify({
+          title: "A saved memory",
+          body: "This should still be here after reloading.",
+          photoId: null,
+        }),
+      }),
+    );
+
+    expect(create.status).toBe(201);
+    const created = (await create.json()) as {
+      entry: {
+        id: string;
+        title: string;
+        body: string;
+        photoId: string | null;
+      };
+    };
+    expect(created.entry).toMatchObject({
+      title: "A saved memory",
+      body: "This should still be here after reloading.",
+      photoId: null,
+    });
+
+    const list = await SELF.fetch(new Request(url, { headers: { cookie } }));
+    expect(list.status).toBe(200);
+    const result = (await list.json()) as {
+      entries: Array<{ id: string; title: string; body: string }>;
+    };
+    expect(result.entries).toContainEqual(
+      expect.objectContaining({
+        id: created.entry.id,
+        title: "A saved memory",
+        body: "This should still be here after reloading.",
+      }),
+    );
+    expect(await db.select().from(journalEntries)).toHaveLength(1);
+  });
+
+  it("requires the owner session and rejects an unowned photo attachment", async () => {
+    const url = `${testBindings.BETTER_AUTH_URL}/api/v1/journal-entries`;
+    const unauthenticated = await SELF.fetch(url);
+    expect(unauthenticated.status).toBe(401);
+
+    const cookie = await signInOwner();
+    const invalidPhoto = await SELF.fetch(
+      new Request(url, {
+        method: "POST",
+        headers: { cookie, "content-type": "application/json" },
+        body: JSON.stringify({
+          title: "Invalid attachment",
+          body: "This photo is not owned by the account.",
+          photoId: "missing-photo",
+        }),
+      }),
+    );
+    expect(invalidPhoto.status).toBe(400);
   });
 
   it("rejects unauthenticated upload and retrieval", async () => {
